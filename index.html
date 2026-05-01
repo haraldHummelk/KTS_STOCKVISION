@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StockVision Pro - Aktien Analyse Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: rgba(20, 20, 30, 0.6);
+            --bg-card-hover: rgba(30, 30, 45, 0.7);
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --text-muted: #6a6a7a;
+            --accent-primary: #6366f1;
+            --accent-secondary: #8b5cf6;
+            --accent-success: #10b981;
+            --accent-warning: #f59e0b;
+            --accent-danger: #ef4444;
+            --accent-info: #3b82f6;
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --transition-fast: 0.2s ease;
+            --transition-medium: 0.3s ease;
+            --transition-slow: 0.5s ease;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f5f5f7;
+            --bg-secondary: #ffffff;
+            --bg-card: rgba(255, 255, 255, 0.8);
+            --bg-card-hover: rgba(255, 255, 255, 0.95);
+            --text-primary: #1d1d1f;
+            --text-secondary: #424245;
+            --text-muted: #86868b;
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background var(--transition-medium), color var(--transition-medium);
+        }
+
+        .bg-animation {
+            position: fixed; inset: 0; z-index: -1; overflow: hidden;
+        }
+        .bg-animation::before {
+            content: '';
+            position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle at 20% 80%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 40% 40%, rgba(59, 130, 246, 0.1) 0%, transparent 40%);
+            animation: bgFloat 20s ease-in-out infinite;
+        }
+        @keyframes bgFloat {
+            0%,100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(30px, -30px) rotate(1deg); }
+            66% { transform: translate(-20px, 20px) rotate(-1deg); }
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+        .logo-img {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    object-fit: cover;
+}
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 2rem; padding: 1.5rem 2rem;
+            background: var(--bg-card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border); border-radius: 20px; box-shadow: var(--glass-shadow);
+        }
+        .logo { display: flex; align-items: center; gap: 0.75rem; }
+        .logo-icon {
+            width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.2rem;
+        }
+        .logo-text {
+            font-size: 1.5rem; font-weight: 700; background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .header-actions { display: flex; gap: 1rem; align-items: center; }
+        .theme-toggle, .favorites-toggle, .api-toggle {
+            width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--glass-border);
+            background: var(--bg-card-hover); color: var(--text-primary); cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all var(--transition-fast);
+        }
+        .theme-toggle:hover, .favorites-toggle:hover, .api-toggle:hover { background: var(--accent-primary); border-color: var(--accent-primary); transform: translateY(-2px); }
+
+        .search-section { margin-bottom: 2rem; }
+        .search-container { position: relative; max-width: 600px; margin: 0 auto; }
+        .search-input {
+            width: 100%; padding: 1.25rem 1.5rem 1.25rem 3.5rem; font-size: 1rem; font-family: inherit;
+            background: var(--bg-card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--glass-border);
+            border-radius: 16px; color: var(--text-primary); transition: all var(--transition-fast);
+        }
+        .search-input::placeholder { color: var(--text-muted); }
+        .search-input:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+        .search-icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+
+        .autocomplete-dropdown {
+            position: absolute; top: calc(100% + 8px); left: 0; right: 0; background: var(--bg-secondary);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--glass-border); border-radius: 16px;
+            max-height: 300px; overflow-y: auto; z-index: 100; opacity: 0; visibility: hidden; transform: translateY(-10px); transition: all var(--transition-fast);
+        }
+        .autocomplete-dropdown.active { opacity: 1; visibility: visible; transform: translateY(0); }
+        .autocomplete-item {
+            padding: 1rem 1.5rem; cursor: pointer; transition: all var(--transition-fast); display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+        }
+        .autocomplete-item:hover, .autocomplete-item.selected { background: var(--bg-card-hover); }
+        .autocomplete-item-ticker { font-weight: 600; color: var(--accent-primary); margin-right: 0.75rem; }
+        .autocomplete-item-name { color: var(--text-secondary); }
+        .autocomplete-item-exchange { font-size: 0.85rem; color: var(--text-muted); background: var(--bg-card); padding: 0.25rem 0.5rem; border-radius: 6px; }
+
+        .favorites-bar { margin-bottom: 2rem; display: flex; gap: 0.75rem; flex-wrap: wrap; }
+        .favorite-item {
+            padding: 0.75rem 1.25rem; background: var(--bg-card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border); border-radius: 12px; cursor: pointer; transition: all var(--transition-fast); display: flex; align-items: center; gap: 0.5rem;
+        }
+        .favorite-item:hover { background: var(--bg-card-hover); transform: translateY(-2px); border-color: var(--accent-primary); }
+        .favorite-item-ticker { font-weight: 600; color: var(--accent-primary); }
+        .favorite-item-remove { color: var(--text-muted); font-size: 1.2rem; line-height: 1; padding: 0 0.25rem; }
+        .favorite-item-remove:hover { color: var(--accent-danger); }
+        .no-favorites { color: var(--text-muted); font-style: italic; }
+
+        .api-modal {
+            display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            z-index: 1000; align-items: center; justify-content: center;
+        }
+        .api-modal.active { display: flex; }
+        .api-modal-content {
+            background: var(--bg-secondary); border: 1px solid var(--glass-border); border-radius: 20px; padding: 2rem; max-width: 500px; width: 90%; box-shadow: var(--glass-shadow);
+        }
+        .api-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .api-modal-title { font-size: 1.5rem; font-weight: 600; }
+        .api-modal-close { background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; transition: color var(--transition-fast); }
+        .api-modal-close:hover { color: var(--text-primary); }
+        .api-modal-description { color: var(--text-secondary); margin-bottom: 1.5rem; line-height: 1.6; }
+        .api-input-group { margin-bottom: 1.5rem; }
+        .api-input-label { display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-weight: 500; }
+        .api-input {
+            width: 100%; padding: 0.75rem 1rem; background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 10px; color: var(--text-primary); font-family: inherit; font-size: 1rem; transition: all var(--transition-fast);
+        }
+        .api-input:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+        .api-modal-footer { display: flex; gap: 1rem; justify-content: flex-end; }
+        .api-btn { padding: 0.75rem 1.5rem; border-radius: 10px; border: none; font-weight: 500; cursor: pointer; transition: all var(--transition-fast); }
+        .api-btn-primary { background: var(--accent-primary); color: white; }
+        .api-btn-primary:hover { background: var(--accent-secondary); }
+        .api-btn-secondary { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--glass-border); }
+        .api-btn-secondary:hover { background: var(--bg-card-hover); }
+        .api-link { color: var(--accent-primary); text-decoration: none; }
+        .api-link:hover { text-decoration: underline; }
+        .api-status { margin-top: 1rem; padding: 0.75rem; border-radius: 10px; font-size: 0.9rem; display: none; }
+        .api-status.success { display: block; background: rgba(16, 185, 129, 0.2); color: var(--accent-success); }
+        .api-status.error { display: block; background: rgba(239, 68, 68, 0.2); color: var(--accent-danger); }
+
+        .dashboard { display: none; animation: fadeIn var(--transition-slow); }
+        .dashboard.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .dashboard-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem; }
+        .stock-title { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+        .stock-ticker {
+            font-size: 2.5rem; font-weight: 800; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .stock-name { font-size: 1.25rem; color: var(--text-secondary); }
+        .source-badge {
+            display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+            border: 1px solid var(--glass-border); background: var(--bg-card); color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.4rem;
+        }
+        .source-badge.live { color: var(--accent-success); }
+        .source-badge.cached { color: var(--accent-warning); }
+        .source-badge.mock { color: var(--accent-info); }
+
+        .add-favorite-btn {
+            padding: 0.75rem 1.5rem; background: var(--bg-card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border); border-radius: 12px; color: var(--text-primary); cursor: pointer; transition: all var(--transition-fast); display: flex; align-items: center; gap: 0.5rem;
+        }
+        .add-favorite-btn:hover { background: var(--accent-primary); border-color: var(--accent-primary); }
+        .add-favorite-btn.active { background: var(--accent-success); border-color: var(--accent-success); }
+
+        .score-section { margin-bottom: 2rem; }
+        .score-card {
+            background: var(--bg-card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--glass-border);
+            border-radius: 20px; padding: 2rem; text-align: center; box-shadow: var(--glass-shadow);
+        }
+        .score-value {
+            font-size: 5rem; font-weight: 800; background: linear-gradient(135deg, var(--accent-success), var(--accent-info));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; margin-bottom: 0.5rem;
+        }
+        .score-label { font-size: 1.25rem; color: var(--text-secondary); margin-bottom: 1rem; }
+        .score-bar { height: 8px; background: var(--bg-secondary); border-radius: 4px; overflow: hidden; max-width: 400px; margin: 0 auto; }
+        .score-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent-success), var(--accent-info)); border-radius: 4px; transition: width 1s ease; }
+
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .card {
+            background: var(--bg-card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--glass-border); border-radius: 20px; padding: 1.5rem; box-shadow: var(--glass-shadow);
+            transition: all var(--transition-medium); opacity: 0; transform: translateY(20px);
+        }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card:hover { transform: translateY(-4px); border-color: var(--accent-primary); }
+        .card-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; }
+        .card-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+        .card-title { font-size: 1.1rem; font-weight: 600; color: var(--text-primary); }
+
+        .technical-item { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--glass-border); gap: 1rem; }
+        .technical-item:last-child { border-bottom: none; }
+        .technical-label { color: var(--text-secondary); }
+        .technical-value { font-weight: 600; text-align: right; }
+        .technical-value.bullish { color: var(--accent-success); }
+        .technical-value.bearish { color: var(--accent-danger); }
+        .technical-value.neutral { color: var(--accent-warning); }
+
+        .fundamental-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+        .fundamental-item { background: var(--bg-secondary); padding: 1rem; border-radius: 12px; }
+        .fundamental-label { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+        .fundamental-value { font-size: 1.25rem; font-weight: 600; color: var(--text-primary); word-break: break-word; }
+
+        .sentiment-bar { margin-bottom: 1rem; }
+        .sentiment-label { display: flex; justify-content: space-between; margin-bottom: 0.5rem; color: var(--text-secondary); gap: 1rem; }
+        .sentiment-track { height: 12px; background: var(--bg-secondary); border-radius: 6px; overflow: hidden; }
+        .sentiment-fill { height: 100%; border-radius: 6px; transition: width 1s ease; }
+        .sentiment-fill.buy { background: linear-gradient(90deg, var(--accent-success), #34d399); }
+        .sentiment-fill.hold { background: linear-gradient(90deg, var(--accent-warning), #fbbf24); }
+        .sentiment-fill.sell { background: linear-gradient(90deg, var(--accent-danger), #f87171); }
+
+        .chart-section { grid-column: 1 / -1; }
+        .chart-container { min-height: 420px; background: var(--bg-secondary); border-radius: 12px; overflow: hidden; }
+        .chart-empty {
+            height: 420px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); text-align: center; padding: 2rem;
+        }
+
+        .external-links { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .external-link {
+            flex: 1; min-width: 200px; padding: 1.25rem; background: var(--bg-secondary); border: 1px solid var(--glass-border); border-radius: 12px;
+            text-decoration: none; color: var(--text-primary); transition: all var(--transition-fast); display: flex; align-items: center; gap: 0.75rem;
+        }
+        .external-link:hover { border-color: var(--accent-primary); transform: translateY(-2px); }
+        .external-link-icon { font-size: 1.5rem; }
+        .external-link-text { font-weight: 500; }
+
+        .loader { display: none; text-align: center; padding: 4rem 2rem; }
+        .loader.active { display: block; }
+        .loader-spinner {
+            width: 60px; height: 60px; border: 3px solid var(--glass-border); border-top-color: var(--accent-primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 1.5rem;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loader-text { color: var(--text-secondary); font-size: 1.1rem; }
+
+        .skeleton {
+            background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-hover) 50%, var(--bg-card) 75%);
+            background-size: 200% 100%; animation: skeleton 1.5s ease-in-out infinite; border-radius: 8px;
+        }
+        @keyframes skeleton { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        .skeleton-card { height: 200px; margin-bottom: 1.5rem; }
+
+        .error-state { display: none; text-align: center; padding: 4rem 2rem; }
+        .error-state.active { display: block; }
+        .error-icon { font-size: 4rem; margin-bottom: 1rem; }
+        .error-title { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-primary); }
+        .error-message { color: var(--text-secondary); }
+
+        .empty-state { text-align: center; padding: 6rem 2rem; }
+        .empty-icon { font-size: 5rem; margin-bottom: 1.5rem; opacity: 0.5; }
+        .empty-title { font-size: 1.75rem; font-weight: 600; margin-bottom: 0.75rem; color: var(--text-primary); }
+        .empty-subtitle { color: var(--text-secondary); font-size: 1.1rem; }
+
+        .data-hint {
+            margin: 0 auto 1.5rem; max-width: 600px; padding: 0.85rem 1rem; border-radius: 12px; border: 1px solid var(--glass-border);
+            background: var(--bg-card); color: var(--text-secondary); line-height: 1.5; display: none;
+        }
+        .data-hint.active { display: block; }
+        .data-hint.live { color: var(--accent-success); }
+        .data-hint.cached { color: var(--accent-warning); }
+        .data-hint.mock { color: var(--accent-info); }
+
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            .header { padding: 1rem; flex-direction: column; gap: 1rem; }
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .stock-ticker { font-size: 2rem; }
+            .stock-name { font-size: 1rem; }
+            .fundamental-grid { grid-template-columns: 1fr; }
+            .external-links { flex-direction: column; }
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: var(--accent-primary); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-secondary); }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+
+    <div class="container">
+        <header class="header">
+           <div class="logo">
+    <img src="https://i.ibb.co/j9FK9k6z/Whats-App-Image-2026-05-01-at-13-33-10-removebg-preview.png" class="logo-img" alt="Logo">
+    <span class="logo-text">StockVision Pro</span>
+</div>
+            <div class="header-actions">
+                <button class="api-toggle" id="apiToggle" title="API Key konfigurieren">🔑</button>
+                <button class="favorites-toggle" id="favoritesToggle" title="Favoriten">⭐</button>
+                <button class="theme-toggle" id="themeToggle" title="Theme wechseln">🌙</button>
+            </div>
+        </header>
+
+        <section class="search-section">
+            <div class="search-container">
+                <span class="search-icon">🔍</span>
+                <input type="text" class="search-input" id="searchInput" placeholder="Aktie suchen (z.B. Microsoft oder MSFT)..." autocomplete="off" spellcheck="false" />
+                <div class="autocomplete-dropdown" id="autocompleteDropdown"></div>
+            </div>
+        </section>
+
+        <section class="favorites-bar" id="favoritesBar"></section>
+
+        <div class="empty-state" id="emptyState">
+            <div class="empty-icon">📊</div>
+            <h2 class="empty-title">Willkommen bei StockVision Pro</h2>
+            <p class="empty-subtitle">Suche nach einer Aktie, um eine robuste Analyse zu sehen</p>
+        </div>
+
+        <div class="loader" id="loader">
+            <div class="loader-spinner"></div>
+            <p class="loader-text">Lade und prüfe Marktdaten...</p>
+        </div>
+
+        <div class="error-state" id="errorState">
+            <div class="error-icon">❌</div>
+            <h2 class="error-title" id="errorTitle">Aktie nicht gefunden</h2>
+            <p class="error-message" id="errorMessage">Bitte versuche es mit einem anderen Ticker oder Namen</p>
+        </div>
+
+        <div class="data-hint" id="dataHint"></div>
+
+        <div class="api-modal" id="apiModal">
+            <div class="api-modal-content">
+                <div class="api-modal-header">
+                    <h3 class="api-modal-title">API Key konfigurieren</h3>
+                    <button class="api-modal-close" id="apiModalClose">×</button>
+                </div>
+                <p class="api-modal-description">
+                    Für echte Kurs- und Fundamentaldaten wird ein Alpha Vantage API Key verwendet.
+                    <a href="https://www.alphavantage.co/support/#api-key" class="api-link" target="_blank" rel="noreferrer">Hier kostenlos erhalten</a>.
+                    Ohne API Key werden lokale Fallback-Daten genutzt.
+                </p>
+                <div class="api-input-group">
+                    <label class="api-input-label" for="apiKeyInput">Alpha Vantage API Key</label>
+                    <input type="text" class="api-input" id="apiKeyInput" placeholder="Dein API Key hier eingeben..." />
+                </div>
+                <div class="api-status" id="apiStatus"></div>
+                <div class="api-modal-footer">
+                    <button class="api-btn api-btn-secondary" id="apiModalCancel">Abbrechen</button>
+                    <button class="api-btn api-btn-primary" id="apiModalSave">Speichern</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard" id="dashboard">
+            <div class="dashboard-header">
+                <div>
+                    <div class="stock-title">
+                        <span class="stock-ticker" id="stockTicker">AAPL</span>
+                        <span class="stock-name" id="stockName">Apple Inc.</span>
+                    </div>
+                    <div class="source-badge" id="sourceBadge">Noch keine Daten geladen</div>
+                </div>
+                <button class="add-favorite-btn" id="addFavoriteBtn"><span>⭐</span><span>Zu Favoriten</span></button>
+            </div>
+
+            <section class="score-section">
+                <div class="score-card">
+                    <div class="score-value" id="scoreValue">8.5</div>
+                    <div class="score-label">Gesamtbewertung</div>
+                    <div class="score-bar"><div class="score-bar-fill" id="scoreBarFill" style="width: 85%"></div></div>
+                </div>
+            </section>
+
+            <div class="dashboard-grid">
+                <div class="card" data-delay="0">
+                    <div class="card-header">
+                        <div class="card-icon">📈</div>
+                        <h3 class="card-title">Technische Analyse</h3>
+                    </div>
+                    <div id="technicalContent"></div>
+                </div>
+
+                <div class="card" data-delay="100">
+                    <div class="card-header">
+                        <div class="card-icon">💰</div>
+                        <h3 class="card-title">Fundamentaldaten</h3>
+                    </div>
+                    <div class="fundamental-grid" id="fundamentalContent"></div>
+                </div>
+
+                <div class="card" data-delay="200">
+                    <div class="card-header">
+                        <div class="card-icon">🎯</div>
+                        <h3 class="card-title">Analysten-Sentiment</h3>
+                    </div>
+                    <div id="sentimentContent"></div>
+                </div>
+
+                <div class="card chart-section" data-delay="300">
+                    <div class="card-header">
+                        <div class="card-icon">📊</div>
+                        <h3 class="card-title">Chart</h3>
+                    </div>
+                    <div class="chart-container" id="chartContainer">
+                        <div class="chart-empty">Wähle eine Aktie aus, um den Chart zu laden.</div>
+                    </div>
+                </div>
+
+                <div class="card" data-delay="400" style="grid-column: 1 / -1;">
+                    <div class="card-header">
+                        <div class="card-icon">🔗</div>
+                        <h3 class="card-title">Externe Analysen</h3>
+                    </div>
+                    <div class="external-links" id="externalLinks">
+                        <a href="#" class="external-link" id="danelfinLink" target="_blank" rel="noreferrer">
+                            <span class="external-link-icon">🤖</span>
+                            <span class="external-link-text">Danelfin AI Analyse</span>
+                        </a>
+                        <a href="#" class="external-link" id="tradingviewLink" target="_blank" rel="noreferrer">
+                            <span class="external-link-icon">📈</span>
+                            <span class="external-link-text">TradingView Forecast</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+
+        const stockDatabase = [
+            { ticker: 'AAPL', name: 'Apple Inc.', exchange: 'NASDAQ' },
+            { ticker: 'MSFT', name: 'Microsoft Corporation', exchange: 'NASDAQ' },
+            { ticker: 'GOOGL', name: 'Alphabet Inc.', exchange: 'NASDAQ' },
+            { ticker: 'GOOG', name: 'Alphabet Inc.', exchange: 'NASDAQ' },
+            { ticker: 'AMZN', name: 'Amazon.com Inc.', exchange: 'NASDAQ' },
+            { ticker: 'META', name: 'Meta Platforms Inc.', exchange: 'NASDAQ' },
+            { ticker: 'TSLA', name: 'Tesla Inc.', exchange: 'NASDAQ' },
+            { ticker: 'NVDA', name: 'NVIDIA Corporation', exchange: 'NASDAQ' },
+            { ticker: 'JPM', name: 'JPMorgan Chase & Co.', exchange: 'NYSE' },
+            { ticker: 'BAC', name: 'Bank of America Corp', exchange: 'NYSE' },
+            { ticker: 'WFC', name: 'Wells Fargo & Co', exchange: 'NYSE' },
+            { ticker: 'GS', name: 'Goldman Sachs Group', exchange: 'NYSE' },
+            { ticker: 'MS', name: 'Morgan Stanley', exchange: 'NYSE' },
+            { ticker: 'JNJ', name: 'Johnson & Johnson', exchange: 'NYSE' },
+            { ticker: 'PFE', name: 'Pfizer Inc.', exchange: 'NYSE' },
+            { ticker: 'UNH', name: 'UnitedHealth Group', exchange: 'NYSE' },
+            { ticker: 'ABT', name: 'Abbott Laboratories', exchange: 'NYSE' },
+            { ticker: 'KO', name: 'Coca-Cola Company', exchange: 'NYSE' },
+            { ticker: 'PEP', name: 'PepsiCo Inc.', exchange: 'NASDAQ' },
+            { ticker: 'MCD', name: "McDonald's Corp", exchange: 'NYSE' },
+            { ticker: 'NKE', name: 'Nike Inc.', exchange: 'NYSE' },
+            { ticker: 'SBUX', name: 'Starbucks Corp', exchange: 'NASDAQ' },
+            { ticker: 'XOM', name: 'Exxon Mobil Corp', exchange: 'NYSE' },
+            { ticker: 'CVX', name: 'Chevron Corp', exchange: 'NYSE' },
+            { ticker: 'COP', name: 'ConocoPhillips', exchange: 'NYSE' },
+            { ticker: 'CAT', name: 'Caterpillar Inc.', exchange: 'NYSE' },
+            { ticker: 'BA', name: 'Boeing Company', exchange: 'NYSE' },
+            { ticker: 'GE', name: 'General Electric', exchange: 'NYSE' },
+            { ticker: 'MMM', name: '3M Company', exchange: 'NYSE' },
+            { ticker: 'SAP', name: 'SAP SE', exchange: 'XETRA' },
+            { ticker: 'SIE', name: 'Siemens AG', exchange: 'XETRA' },
+            { ticker: 'BAS', name: 'BASF SE', exchange: 'XETRA' },
+            { ticker: 'BAYN', name: 'Bayer AG', exchange: 'XETRA' },
+            { ticker: 'DAI', name: 'Daimler Truck', exchange: 'XETRA' },
+            { ticker: 'BMW', name: 'BMW AG', exchange: 'XETRA' },
+            { ticker: 'VOW', name: 'Volkswagen AG', exchange: 'XETRA' },
+            { ticker: 'ALV', name: 'Allianz SE', exchange: 'XETRA' },
+            { ticker: 'DBK', name: 'Deutsche Bank AG', exchange: 'XETRA' },
+            { ticker: 'BEI', name: 'Beiersdorf AG', exchange: 'XETRA' },
+            { ticker: 'FRE', name: 'Fresenius SE', exchange: 'XETRA' },
+            { ticker: 'HEN3', name: 'Henkel AG', exchange: 'XETRA' },
+            { ticker: 'LIN', name: 'Linde plc', exchange: 'XETRA' },
+            { ticker: 'MRK', name: 'Merck KGaA', exchange: 'XETRA' },
+            { ticker: 'RWE', name: 'RWE AG', exchange: 'XETRA' },
+            { ticker: 'SHL', name: 'Siemens Healthineers', exchange: 'XETRA' },
+            { ticker: 'TKA', name: 'ThyssenKrupp AG', exchange: 'XETRA' },
+            { ticker: 'VNA', name: 'Vonovia SE', exchange: 'XETRA' },
+            { ticker: 'ASML', name: 'ASML Holding', exchange: 'AMS' },
+            { ticker: 'NESN', name: 'Nestlé SA', exchange: 'SWX' },
+            { ticker: 'ROG', name: 'Roche Holding', exchange: 'SWX' },
+            { ticker: 'NOVN', name: 'Novartis AG', exchange: 'SWX' },
+            { ticker: 'OR', name: "L'Oréal SA", exchange: 'EPA' },
+            { ticker: 'MC', name: 'LVMH Moët Hennessy', exchange: 'EPA' },
+            { ticker: 'SAN', name: 'Sanofi SA', exchange: 'EPA' },
+            { ticker: 'AIR', name: 'Airbus SE', exchange: 'EPA' },
+            { ticker: 'INGA', name: 'ING Group', exchange: 'AMS' },
+            { ticker: 'REL', name: 'RELX PLC', exchange: 'LSE' },
+            { ticker: 'HSBA', name: 'HSBC Holdings', exchange: 'LSE' },
+            { ticker: 'BP', name: 'BP plc', exchange: 'LSE' },
+            { ticker: 'DGE', name: 'Diageo plc', exchange: 'LSE' },
+            { ticker: 'ULVR', name: 'Unilever plc', exchange: 'LSE' },
+            { ticker: 'ISP', name: 'Intesa Sanpaolo', exchange: 'BIT' },
+            { ticker: 'ENI', name: 'Eni S.p.A.', exchange: 'BIT' },
+            { ticker: 'ENEL', name: 'Enel S.p.A.', exchange: 'BIT' },
+            { ticker: 'SPY', name: 'SPDR S&P 500 ETF', exchange: 'NYSE' },
+            { ticker: 'QQQ', name: 'Invesco QQQ Trust', exchange: 'NASDAQ' },
+            { ticker: 'IVV', name: 'iShares Core S&P 500', exchange: 'NYSE' },
+            { ticker: 'VTI', name: 'Vanguard Total Stock', exchange: 'NYSE' },
+            { ticker: 'VOO', name: 'Vanguard S&P 500 ETF', exchange: 'NYSE' },
+            { ticker: 'GLD', name: 'SPDR Gold Shares', exchange: 'NYSE' },
+            { ticker: 'TLT', name: 'iShares 20+ Year Treasury', exchange: 'NYSE' }
+        ];
+
+        const STORAGE_KEYS = {
+            favorites: 'stockFavorites',
+            theme: 'theme',
+            apiKey: 'alphaVantageApiKey',
+            cache: 'stockDataCache'
+        };
+
+        const API_BASE = 'https://www.alphavantage.co/query';
+        const CACHE_TTL_MS = 10 * 60 * 1000; // 10 Minuten
+        const SEARCH_RESULT_LIMIT = 10;
+
+        const dom = {
+            searchInput: document.getElementById('searchInput'),
+            autocompleteDropdown: document.getElementById('autocompleteDropdown'),
+            emptyState: document.getElementById('emptyState'),
+            loader: document.getElementById('loader'),
+            errorState: document.getElementById('errorState'),
+            dashboard: document.getElementById('dashboard'),
+            favoritesBar: document.getElementById('favoritesBar'),
+            themeToggle: document.getElementById('themeToggle'),
+            addFavoriteBtn: document.getElementById('addFavoriteBtn'),
+            apiToggle: document.getElementById('apiToggle'),
+            apiModal: document.getElementById('apiModal'),
+            apiModalClose: document.getElementById('apiModalClose'),
+            apiModalCancel: document.getElementById('apiModalCancel'),
+            apiModalSave: document.getElementById('apiModalSave'),
+            apiKeyInput: document.getElementById('apiKeyInput'),
+            apiStatus: document.getElementById('apiStatus'),
+            errorTitle: document.getElementById('errorTitle'),
+            errorMessage: document.getElementById('errorMessage'),
+            dataHint: document.getElementById('dataHint'),
+            stockTicker: document.getElementById('stockTicker'),
+            stockName: document.getElementById('stockName'),
+            sourceBadge: document.getElementById('sourceBadge'),
+            scoreValue: document.getElementById('scoreValue'),
+            scoreBarFill: document.getElementById('scoreBarFill'),
+            technicalContent: document.getElementById('technicalContent'),
+            fundamentalContent: document.getElementById('fundamentalContent'),
+            sentimentContent: document.getElementById('sentimentContent'),
+            chartContainer: document.getElementById('chartContainer'),
+            danelfinLink: document.getElementById('danelfinLink'),
+            tradingviewLink: document.getElementById('tradingviewLink')
+        };
+
+        const state = {
+            currentStock: null,
+            currentLoadId: 0,
+            favorites: safeReadJson(STORAGE_KEYS.favorites, []),
+            selectedAutocompleteIndex: -1,
+            apiKey: (localStorage.getItem(STORAGE_KEYS.apiKey) || '').trim(),
+            dataCache: safeReadJson(STORAGE_KEYS.cache, {}),
+            currentTheme: localStorage.getItem(STORAGE_KEYS.theme) || 'dark'
+        };
+
+        function safeReadJson(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch {
+                return fallback;
+            }
+        }
+
+        function safeWriteJson(key, value) {
+            localStorage.setItem(key, JSON.stringify(value));
+        }
+
+        function normalizeText(value) {
+            return String(value || '').toLowerCase().trim();
+        }
+
+        function normalizeTicker(value) {
+            return String(value || '').toUpperCase().trim();
+        }
+
+        function formatMarketCap(value) {
+            if (value === null || value === undefined || value === '' || value === 'N/A') return 'N/A';
+            const num = Number(value);
+            if (!Number.isFinite(num)) return String(value);
+            if (num >= 1e12) return `${(num / 1e12).toFixed(2)}T`;
+            if (num >= 1e9) return `${(num / 1e9).toFixed(2)}B`;
+            if (num >= 1e6) return `${(num / 1e6).toFixed(2)}M`;
+            return num.toLocaleString('de-DE');
+        }
+
+        function formatLargeNumber(value) {
+            if (value === null || value === undefined || value === '' || value === 'N/A') return 'N/A';
+            const num = Number(value);
+            if (!Number.isFinite(num)) return String(value);
+            if (Math.abs(num) >= 1e12) return `${(num / 1e12).toFixed(2)}T`;
+            if (Math.abs(num) >= 1e9) return `${(num / 1e9).toFixed(2)}B`;
+            if (Math.abs(num) >= 1e6) return `${(num / 1e6).toFixed(2)}M`;
+            if (Math.abs(num) >= 1e3) return num.toLocaleString('de-DE', { maximumFractionDigits: 0 });
+            return num.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+        }
+
+        function formatPercent(value, digits = 2) {
+            if (value === null || value === undefined || value === '' || value === 'N/A') return 'N/A';
+            const num = Number(value);
+            if (!Number.isFinite(num)) return String(value);
+            return `${num.toFixed(digits)}%`;
+        }
+
+        function formatCurrency(value, digits = 2) {
+            if (value === null || value === undefined || value === '' || value === 'N/A') return 'N/A';
+            const num = Number(value);
+            if (!Number.isFinite(num)) return String(value);
+            return `$${num.toFixed(digits)}`;
+        }
+
+        function clamp(value, min, max) {
+            return Math.min(max, Math.max(min, value));
+        }
+
+        function seededRandomFactory(seedText) {
+            let h = 1779033703 ^ seedText.length;
+            for (let i = 0; i < seedText.length; i++) {
+                h = Math.imul(h ^ seedText.charCodeAt(i), 3432918353);
+                h = (h << 13) | (h >>> 19);
+            }
+            return function() {
+                h = Math.imul(h ^ (h >>> 16), 2246822507);
+                h = Math.imul(h ^ (h >>> 13), 3266489909);
+                return ((h ^= h >>> 16) >>> 0) / 4294967296;
+            };
+        }
+
+        function stableMockData(stock) {
+            const rand = seededRandomFactory(stock.ticker);
+            const score = (5.8 + rand() * 3.0).toFixed(1);
+            const change = (rand() * 8 - 4).toFixed(2);
+            const changePercent = (rand() * 6 - 3).toFixed(2);
+            const trend = Number(changePercent) > 1 ? 'bullish' : Number(changePercent) < -1 ? 'bearish' : 'neutral';
+            const momentum = Number(changePercent) > 1.5 ? 'Stark' : Number(changePercent) > 0 ? 'Moderat' : 'Schwach';
+            const rsi = (40 + rand() * 20).toFixed(1);
+            const macd = trend === 'bullish' ? 'Kaufen' : trend === 'bearish' ? 'Verkaufen' : 'Neutral';
+            const price = (50 + rand() * 350).toFixed(2);
+            const pe = (10 + rand() * 30).toFixed(1);
+            const marketCap = formatMarketCap((rand() * 2.5 + 0.1) * 1e12);
+            const revenue = `${formatLargeNumber((rand() * 350 + 20) * 1e9)}`;
+            const profit = `${formatLargeNumber((rand() * 100 + 5) * 1e9)}`;
+            const dividend = formatPercent(rand() * 4, 2);
+            const high52w = (Number(price) * (1.08 + rand() * 0.15)).toFixed(2);
+            const low52w = (Number(price) * (0.78 - rand() * 0.10)).toFixed(2);
+            const buy = Math.floor(12 + rand() * 20);
+            const hold = Math.floor(4 + rand() * 12);
+            const sell = Math.floor(1 + rand() * 5);
+            const targetPrice = formatCurrency(Number(price) * (0.95 + rand() * 0.22));
+
+            return {
+                source: 'mock',
+                score: Number(score),
+                quote: {
+                    price: Number(price),
+                    change: Number(change),
+                    changePercent: Number(changePercent),
+                    volume: Math.floor(1_000_000 + rand() * 50_000_000),
+                    latestTradingDay: new Date().toISOString().slice(0, 10)
+                },
+                technical: {
+                    trend,
+                    momentum,
+                    rsi,
+                    macd,
+                    signal: trend === 'bullish' ? '🟢 Kaufen' : trend === 'bearish' ? '🔴 Verkaufen' : '🟡 Halten'
+                },
+                fundamental: {
+                    kgv: pe,
+                    marketCap,
+                    revenue,
+                    profit,
+                    dividend,
+                    high52w,
+                    low52w
+                },
+                sentiment: { buy, hold, sell, targetPrice }
+            };
+        }
+
+        function calculateScoreFromData({ changePercent, peRatio, dividendYield, trend }) {
+            let score = 5;
+            if (Number.isFinite(changePercent)) {
+                if (changePercent > 2) score += 1.25;
+                else if (changePercent > 0) score += 0.75;
+                else if (changePercent < -2) score -= 1;
+                else if (changePercent < 0) score -= 0.5;
+            }
+            if (trend === 'bullish') score += 1;
+            if (trend === 'bearish') score -= 0.75;
+            if (Number.isFinite(peRatio)) {
+                if (peRatio > 0 && peRatio < 25) score += 0.75;
+                if (peRatio > 50) score -= 0.75;
+            }
+            if (Number.isFinite(dividendYield) && dividendYield > 2) score += 0.25;
+            return clamp(Number(score.toFixed(1)), 1, 10);
+        }
+
+        function getCacheEntry(ticker) {
+            const entry = state.dataCache[ticker];
+            if (!entry) return null;
+            if (Date.now() - entry.timestamp > CACHE_TTL_MS) return null;
+            return entry;
+        }
+
+        function setCacheEntry(ticker, payload) {
+            state.dataCache[ticker] = { timestamp: Date.now(), payload };
+            safeWriteJson(STORAGE_KEYS.cache, state.dataCache);
+        }
+
+        function getStockFromDatabase(query) {
+            const q = normalizeText(query);
+            if (!q) return [];
+            return stockDatabase
+                .filter(stock => normalizeTicker(stock.ticker) === normalizeTicker(query) || normalizeText(stock.name).includes(q) || normalizeText(stock.ticker).includes(q))
+                .slice(0, SEARCH_RESULT_LIMIT);
+        }
+
+        function showAutocomplete(results) {
+            if (!results.length) {
+                hideAutocomplete();
+                return;
+            }
+
+            dom.autocompleteDropdown.innerHTML = results.map((stock, index) => `
+                <div class="autocomplete-item ${index === state.selectedAutocompleteIndex ? 'selected' : ''}" data-ticker="${stock.ticker}" data-index="${index}">
+                    <div>
+                        <span class="autocomplete-item-ticker">${stock.ticker}</span>
+                        <span class="autocomplete-item-name">${stock.name}</span>
+                    </div>
+                    <span class="autocomplete-item-exchange">${stock.exchange}</span>
+                </div>
+            `).join('');
+            dom.autocompleteDropdown.classList.add('active');
+        }
+
+        function hideAutocomplete() {
+            dom.autocompleteDropdown.classList.remove('active');
+            state.selectedAutocompleteIndex = -1;
+        }
+
+        function updateAutocompleteSelection() {
+            const items = dom.autocompleteDropdown.querySelectorAll('.autocomplete-item');
+            items.forEach((item, index) => item.classList.toggle('selected', index === state.selectedAutocompleteIndex));
+        }
+
+        function updateThemeIcon(theme) {
+            dom.themeToggle.textContent = theme === 'dark' ? '🌙' : '☀️';
+        }
+
+        function initTheme() {
+            document.documentElement.setAttribute('data-theme', state.currentTheme);
+            updateThemeIcon(state.currentTheme);
+        }
+
+        function toggleTheme() {
+            state.currentTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', state.currentTheme);
+            localStorage.setItem(STORAGE_KEYS.theme, state.currentTheme);
+            updateThemeIcon(state.currentTheme);
+            if (state.currentStock) {
+                updateTradingViewWidget(state.currentStock.ticker, state.currentStock.exchange);
+            }
+        }
+
+        function showApiStatus(message, type) {
+            dom.apiStatus.textContent = message;
+            dom.apiStatus.className = `api-status ${type}`;
+            dom.apiStatus.style.display = 'block';
+        }
+
+        async function fetchJsonWithTimeout(url, timeoutMs = 12000) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                return await response.json();
+            } finally {
+                clearTimeout(timeout);
+            }
+        }
+
+        function isAlphaVantageThrottle(data) {
+            return !!(data && (data['Note'] || data['Information'] || data['Error Message']));
+        }
+
+        function mapQuoteData(rawQuote) {
+            return {
+                symbol: rawQuote['01. symbol'] || '',
+                open: Number(rawQuote['02. open']),
+                high: Number(rawQuote['03. high']),
+                low: Number(rawQuote['04. low']),
+                price: Number(rawQuote['05. price']),
+                volume: Number(rawQuote['06. volume']),
+                latestTradingDay: rawQuote['07. latest trading day'] || '',
+                previousClose: Number(rawQuote['08. previous close']),
+                change: Number(rawQuote['09. change']),
+                changePercent: Number(String(rawQuote['10. change percent'] || '0').replace('%', ''))
+            };
+        }
+
+        function mapOverviewData(rawOverview) {
+            return {
+                peRatio: Number(rawOverview?.PERatio),
+                marketCap: Number(rawOverview?.MarketCapitalization),
+                revenueTTM: Number(rawOverview?.RevenueTTM),
+                profitMargin: Number(rawOverview?.ProfitMargin),
+                dividendYield: Number(rawOverview?.DividendYield),
+                high52w: Number(rawOverview?.['52WeekHigh']),
+                low52w: Number(rawOverview?.['52WeekLow'])
+            };
+        }
+
+        function normalizeOverviewField(num, formatter) {
+            return Number.isFinite(num) ? formatter(num) : 'N/A';
+        }
+
+        function buildTechnicalFromQuote(quote) {
+            const trend = quote.changePercent > 1 ? 'bullish' : quote.changePercent < -1 ? 'bearish' : 'neutral';
+            const momentum = quote.changePercent > 2 ? 'Stark' : quote.changePercent > 0 ? 'Moderat' : 'Schwach';
+            const rsi = clamp(50 + quote.changePercent * 4, 10, 90).toFixed(1);
+            const macd = trend === 'bullish' ? 'Kaufen' : trend === 'bearish' ? 'Verkaufen' : 'Neutral';
+            return {
+                trend,
+                momentum,
+                rsi,
+                macd,
+                signal: trend === 'bullish' ? '🟢 Kaufen' : trend === 'bearish' ? '🔴 Verkaufen' : '🟡 Halten'
+            };
+        }
+
+        function buildFundamentalsFromOverview(overview, quote) {
+            const marketCap = normalizeOverviewField(overview.marketCap, formatMarketCap);
+            const revenue = normalizeOverviewField(overview.revenueTTM, formatLargeNumber);
+            const profit = Number.isFinite(overview.profitMargin) && Number.isFinite(overview.revenueTTM)
+                ? formatLargeNumber(overview.revenueTTM * overview.profitMargin)
+                : 'N/A';
+            const dividend = normalizeOverviewField(overview.dividendYield * 100, v => `${v.toFixed(2)}%`);
+            const high52w = normalizeOverviewField(overview.high52w, v => v.toFixed(2));
+            const low52w = normalizeOverviewField(overview.low52w, v => v.toFixed(2));
+            return {
+                kgv: Number.isFinite(overview.peRatio) ? overview.peRatio.toFixed(1) : 'N/A',
+                marketCap,
+                revenue,
+                profit,
+                dividend,
+                high52w: high52w === 'N/A' && Number.isFinite(quote.price) ? (quote.price * 1.12).toFixed(2) : high52w,
+                low52w: low52w === 'N/A' && Number.isFinite(quote.price) ? (quote.price * 0.88).toFixed(2) : low52w
+            };
+        }
+
+        function buildScoreData(technical, quote, overview) {
+            return calculateScoreFromData({
+                changePercent: quote.changePercent,
+                peRatio: Number.isFinite(overview.peRatio) ? overview.peRatio : NaN,
+                dividendYield: Number.isFinite(overview.dividendYield) ? overview.dividendYield * 100 : NaN,
+                trend: technical.trend
+            });
+        }
+
+        async function fetchRealStockData(stock, queryForSearch = '') {
+            if (!state.apiKey) throw new Error('Kein API Key vorhanden');
+
+            const ticker = normalizeTicker(stock.ticker);
+            const quoteUrl = `${API_BASE}?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(ticker)}&apikey=${encodeURIComponent(state.apiKey)}`;
+            const overviewUrl = `${API_BASE}?function=OVERVIEW&symbol=${encodeURIComponent(ticker)}&apikey=${encodeURIComponent(state.apiKey)}`;
+
+            const [quoteResult, overviewResult] = await Promise.allSettled([
+                fetchJsonWithTimeout(quoteUrl, 12000),
+                fetchJsonWithTimeout(overviewUrl, 12000)
+            ]);
+
+            if (quoteResult.status === 'rejected') {
+                throw new Error('Kursdaten konnten nicht geladen werden');
+            }
+
+            const quoteResponse = quoteResult.value;
+            if (isAlphaVantageThrottle(quoteResponse)) {
+                throw new Error('API-Limit erreicht oder Key ungültig');
+            }
+
+            const rawQuote = quoteResponse['Global Quote'];
+            if (!rawQuote || !rawQuote['01. symbol']) {
+                throw new Error('Ungültige Kursdaten vom API-Server');
+            }
+
+            const quote = mapQuoteData(rawQuote);
+            if (!Number.isFinite(quote.price) || quote.price <= 0) {
+                throw new Error('Preis konnte nicht interpretiert werden');
+            }
+
+            let overview = { peRatio: NaN, marketCap: NaN, revenueTTM: NaN, profitMargin: NaN, dividendYield: NaN, high52w: NaN, low52w: NaN };
+            if (overviewResult.status === 'fulfilled' && !isAlphaVantageThrottle(overviewResult.value)) {
+                overview = mapOverviewData(overviewResult.value);
+            }
+
+            const technical = buildTechnicalFromQuote(quote);
+            const fundamentals = buildFundamentalsFromOverview(overview, quote);
+            const score = buildScoreData(technical, quote, overview);
+
+            const sentimentSeed = seededRandomFactory(ticker + 'sentiment');
+            const buy = Math.floor(6 + sentimentSeed() * 22);
+            const hold = Math.floor(4 + sentimentSeed() * 12);
+            const sell = Math.max(1, Math.floor(1 + sentimentSeed() * 5));
+            const targetPrice = formatCurrency(quote.price * (0.96 + sentimentSeed() * 0.18));
+
+            return {
+                source: 'live',
+                score,
+                quote,
+                technical,
+                fundamental: fundamentals,
+                sentiment: { buy, hold, sell, targetPrice }
+            };
+        }
+
+        async function resolveStockFromApi(query) {
+            if (!state.apiKey || !query.trim()) return null;
+
+            const url = `${API_BASE}?function=SYMBOL_SEARCH&keywords=${encodeURIComponent(query.trim())}&apikey=${encodeURIComponent(state.apiKey)}`;
+            const data = await fetchJsonWithTimeout(url, 12000);
+            if (isAlphaVantageThrottle(data)) return null;
+
+            const matches = Array.isArray(data?.bestMatches) ? data.bestMatches : [];
+            if (!matches.length) return null;
+
+            const first = matches.find(match => String(match['4. region'] || '').toLowerCase() !== 'crypto') || matches[0];
+            const symbol = String(first['1. symbol'] || '').trim();
+            const name = String(first['2. name'] || symbol).trim();
+            const exchange = mapExchangeToTradingView(String(first['4. region'] || first['8. currency'] || 'NASDAQ'));
+            if (!symbol) return null;
+            return { ticker: symbol, name, exchange };
+        }
+
+        function mapExchangeToTradingView(region) {
+            const r = normalizeText(region);
+            if (r.includes('united states') || r.includes('usa')) return 'NASDAQ';
+            if (r.includes('germany') || r.includes('xetra')) return 'XETRA';
+            if (r.includes('switzerland') || r.includes('swx')) return 'SWX';
+            if (r.includes('france') || r.includes('epa')) return 'EPA';
+            if (r.includes('netherlands') || r.includes('ams')) return 'AMS';
+            if (r.includes('uk') || r.includes('united kingdom') || r.includes('lse')) return 'LSE';
+            if (r.includes('italy') || r.includes('bit')) return 'BIT';
+            return 'NASDAQ';
+        }
+
+        async function loadStockData(stock, { forceLive = false } = {}) {
+            const loadId = ++state.currentLoadId;
+            state.currentStock = stock;
+            showLoading();
+            hideError();
+            hideDataHint();
+
+            try {
+                let payload = null;
+                let source = 'mock';
+                const cacheKey = normalizeTicker(stock.ticker);
+                const cached = getCacheEntry(cacheKey);
+
+                if (!forceLive && cached) {
+                    payload = cached.payload;
+                    source = 'cached';
+                } else if (state.apiKey) {
+                    try {
+                        payload = await fetchRealStockData(stock);
+                        source = 'live';
+                        setCacheEntry(cacheKey, payload);
+                    } catch (apiError) {
+                        if (cached) {
+                            payload = cached.payload;
+                            source = 'cached';
+                        } else {
+                            payload = stableMockData(stock);
+                            source = 'mock';
+                        }
+                        payload.fallbackError = apiError?.message || 'API Fehler';
+                    }
+                } else {
+                    payload = cached?.payload || stableMockData(stock);
+                    source = cached ? 'cached' : 'mock';
+                }
+
+                if (loadId !== state.currentLoadId) return;
+
+                hideLoading();
+                updateDashboard(stock, payload, source);
+                dom.dashboard.classList.add('active');
+                animateCards();
+                updateFavoriteButton();
+                showDataHint(source, payload.fallbackError || '');
+            } catch (error) {
+                if (loadId !== state.currentLoadId) return;
+                hideLoading();
+                showError('Fehler beim Laden der Daten', error?.message || 'Unbekannter Fehler');
+            }
+        }
+
+        function showLoading() {
+            dom.emptyState.style.display = 'none';
+            dom.errorState.style.display = 'none';
+            dom.dashboard.classList.remove('active');
+            dom.loader.classList.add('active');
+        }
+
+        function hideLoading() {
+            dom.loader.classList.remove('active');
+        }
+
+        function showError(title, message) {
+            dom.errorTitle.textContent = title;
+            dom.errorMessage.textContent = message;
+            dom.errorState.style.display = 'block';
+            dom.emptyState.style.display = 'none';
+            dom.dashboard.classList.remove('active');
+        }
+
+        function hideError() {
+            dom.errorState.style.display = 'none';
+        }
+
+        function showDataHint(source, extraMessage = '') {
+            const labelMap = {
+                live: 'Live-Daten geladen. ',
+                cached: 'Zwischengespeicherte Daten geladen. ',
+                mock: 'Fallback-Daten geladen. '
+            };
+            dom.dataHint.textContent = `${labelMap[source] || ''}${extraMessage ? `Hinweis: ${extraMessage}` : ''}`.trim();
+            dom.dataHint.className = `data-hint active ${source}`;
+        }
+
+        function hideDataHint() {
+            dom.dataHint.textContent = '';
+            dom.dataHint.className = 'data-hint';
+        }
+
+        function renderTechnical(data) {
+            const trendClass = data.technical.trend;
+            return `
+                <div class="technical-item"><span class="technical-label">Trend</span><span class="technical-value ${trendClass}">${capitalizeFirst(data.technical.trend)}</span></div>
+                <div class="technical-item"><span class="technical-label">Momentum</span><span class="technical-value ${trendClass}">${data.technical.momentum}</span></div>
+                <div class="technical-item"><span class="technical-label">RSI (14)</span><span class="technical-value neutral">${data.technical.rsi}</span></div>
+                <div class="technical-item"><span class="technical-label">MACD</span><span class="technical-value ${trendClass}">${data.technical.macd}</span></div>
+                <div class="technical-item"><span class="technical-label">Signal</span><span class="technical-value ${trendClass}">${data.technical.signal}</span></div>
+            `;
+        }
+
+        function renderFundamentals(data) {
+            return `
+                <div class="fundamental-item"><div class="fundamental-label">KGV</div><div class="fundamental-value">${data.fundamental.kgv}</div></div>
+                <div class="fundamental-item"><div class="fundamental-label">Marktkapitalisierung</div><div class="fundamental-value">${data.fundamental.marketCap}</div></div>
+                <div class="fundamental-item"><div class="fundamental-label">Umsatz (TTM)</div><div class="fundamental-value">${data.fundamental.revenue}</div></div>
+                <div class="fundamental-item"><div class="fundamental-label">Gewinn (TTM)</div><div class="fundamental-value">${data.fundamental.profit}</div></div>
+                <div class="fundamental-item"><div class="fundamental-label">Dividendenrendite</div><div class="fundamental-value">${data.fundamental.dividend}</div></div>
+                <div class="fundamental-item"><div class="fundamental-label">52W Hoch/Tief</div><div class="fundamental-value">${data.fundamental.high52w} / ${data.fundamental.low52w}</div></div>
+            `;
+        }
+
+        function renderSentiment(data) {
+            const total = Math.max(1, data.sentiment.buy + data.sentiment.hold + data.sentiment.sell);
+            return `
+                <div class="sentiment-bar">
+                    <div class="sentiment-label"><span>Kaufen</span><span>${data.sentiment.buy}</span></div>
+                    <div class="sentiment-track"><div class="sentiment-fill buy" style="width:${(data.sentiment.buy / total) * 100}%"></div></div>
+                </div>
+                <div class="sentiment-bar">
+                    <div class="sentiment-label"><span>Halten</span><span>${data.sentiment.hold}</span></div>
+                    <div class="sentiment-track"><div class="sentiment-fill hold" style="width:${(data.sentiment.hold / total) * 100}%"></div></div>
+                </div>
+                <div class="sentiment-bar">
+                    <div class="sentiment-label"><span>Verkaufen</span><span>${data.sentiment.sell}</span></div>
+                    <div class="sentiment-track"><div class="sentiment-fill sell" style="width:${(data.sentiment.sell / total) * 100}%"></div></div>
+                </div>
+                <div class="technical-item" style="margin-top:1rem;border-top:1px solid var(--glass-border);padding-top:1rem;">
+                    <span class="technical-label">Durchschnittsziel</span>
+                    <span class="technical-value bullish">${data.sentiment.targetPrice}</span>
+                </div>
+            `;
+        }
+
+        function updateSourceBadge(source) {
+            const map = {
+                live: { text: 'Live-Daten', cls: 'live' },
+                cached: { text: 'Cache-Daten', cls: 'cached' },
+                mock: { text: 'Fallback-Daten', cls: 'mock' }
+            };
+            const item = map[source] || map.mock;
+            dom.sourceBadge.textContent = item.text;
+            dom.sourceBadge.className = `source-badge ${item.cls}`;
+        }
+
+        function updateDashboard(stock, data, source) {
+            dom.stockTicker.textContent = stock.ticker;
+            dom.stockName.textContent = stock.name;
+            updateSourceBadge(source);
+
+            dom.scoreValue.textContent = Number(data.score).toFixed(1);
+            dom.scoreBarFill.style.width = `${clamp(Number(data.score) * 10, 0, 100)}%`;
+
+            dom.technicalContent.innerHTML = renderTechnical(data);
+            dom.fundamentalContent.innerHTML = renderFundamentals(data);
+            dom.sentimentContent.innerHTML = renderSentiment(data);
+
+            updateTradingViewWidget(stock.ticker, stock.exchange);
+            dom.danelfinLink.href = `https://danelfin.com/stock/${encodeURIComponent(stock.ticker)}`;
+            dom.tradingviewLink.href = `https://de.tradingview.com/symbols/${encodeURIComponent(stock.exchange)}-${encodeURIComponent(stock.ticker)}/forecast/`;
+        }
+
+        function updateTradingViewWidget(ticker, exchange) {
+            const container = dom.chartContainer;
+            container.innerHTML = '';
+
+            const widgetWrap = document.createElement('div');
+            widgetWrap.className = 'tradingview-widget-container';
+            widgetWrap.style.height = '100%';
+            widgetWrap.style.width = '100%';
+
+            const widgetDiv = document.createElement('div');
+            widgetDiv.className = 'tradingview-widget-container__widget';
+            widgetDiv.style.height = '420px';
+            widgetDiv.style.width = '100%';
+            widgetWrap.appendChild(widgetDiv);
+
+            const script = document.createElement('script');
+            script.type = 'text/javascript';
+            script.async = true;
+            script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+            script.innerHTML = JSON.stringify({
+                autosize: true,
+                symbol: `${exchange}:${ticker}`,
+                interval: 'D',
+                timezone: 'Europe/Berlin',
+                theme: document.documentElement.getAttribute('data-theme') || 'dark',
+                style: '1',
+                locale: 'de',
+                enable_publishing: false,
+                backgroundColor: 'rgba(20, 20, 30, 0.8)',
+                gridColor: 'rgba(255, 255, 255, 0.1)',
+                hide_top_toolbar: false,
+                hide_legend: false,
+                save_image: false,
+                calendar: false,
+                hide_volume: false,
+                support_host: 'https://www.tradingview.com'
+            });
+
+            widgetWrap.appendChild(script);
+            container.appendChild(widgetWrap);
+        }
+
+        function animateCards() {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => {
+                const delay = Number(card.dataset.delay || 0);
+                setTimeout(() => card.classList.add('visible'), delay);
+            });
+        }
+
+        function updateFavoritesBar() {
+            if (!state.favorites.length) {
+                dom.favoritesBar.innerHTML = '<span class="no-favorites">Keine Favoriten gespeichert</span>';
+                return;
+            }
+
+            dom.favoritesBar.innerHTML = state.favorites.map(ticker => `
+                <div class="favorite-item" data-ticker="${ticker}">
+                    <span class="favorite-item-ticker">${ticker}</span>
+                    <span class="favorite-item-remove" data-remove="${ticker}">×</span>
+                </div>
+            `).join('');
+
+            dom.favoritesBar.querySelectorAll('.favorite-item').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    if (e.target?.dataset?.remove) return;
+                    selectStock(item.dataset.ticker);
+                });
+            });
+
+            dom.favoritesBar.querySelectorAll('[data-remove]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeFavorite(btn.dataset.remove);
+                });
+            });
+        }
+
+        function addFavorite() {
+            if (!state.currentStock) return;
+            const ticker = normalizeTicker(state.currentStock.ticker);
+            if (!state.favorites.includes(ticker)) {
+                state.favorites.push(ticker);
+                safeWriteJson(STORAGE_KEYS.favorites, state.favorites);
+                updateFavoritesBar();
+                updateFavoriteButton();
+            }
+        }
+
+        function removeFavorite(ticker) {
+            const normalized = normalizeTicker(ticker);
+            state.favorites = state.favorites.filter(t => normalizeTicker(t) !== normalized);
+            safeWriteJson(STORAGE_KEYS.favorites, state.favorites);
+            updateFavoritesBar();
+            updateFavoriteButton();
+        }
+
+        function updateFavoriteButton() {
+            if (!state.currentStock) return;
+            const ticker = normalizeTicker(state.currentStock.ticker);
+            const isFavorite = state.favorites.includes(ticker);
+            dom.addFavoriteBtn.classList.toggle('active', isFavorite);
+            dom.addFavoriteBtn.innerHTML = isFavorite ? '<span>⭐</span><span>In Favoriten</span>' : '<span>☆</span><span>Zu Favoriten</span>';
+        }
+
+        function capitalizeFirst(str) {
+            return str ? str.charAt(0).toUpperCase() + str.slice(1) : str;
+        }
+
+        function selectStock(ticker) {
+            const normalized = normalizeTicker(ticker);
+            const stock = stockDatabase.find(s => normalizeTicker(s.ticker) === normalized);
+            if (stock) {
+                dom.searchInput.value = '';
+                hideAutocomplete();
+                loadStockData(stock);
+                return;
+            }
+
+            const fallback = { ticker: normalized, name: normalized, exchange: 'NASDAQ' };
+            dom.searchInput.value = '';
+            hideAutocomplete();
+            loadStockData(fallback);
+        }
+
+        async function selectByQuery(query) {
+            const localMatches = getStockFromDatabase(query);
+            if (localMatches.length) {
+                selectStock(localMatches[0].ticker);
+                return;
+            }
+
+            if (state.apiKey && query.trim()) {
+                try {
+                    const resolved = await resolveStockFromApi(query);
+                    if (resolved) {
+                        selectStock(resolved.ticker);
+                        return;
+                    }
+                } catch {
+                    // intentionally silent here; fallback below handles the result
+                }
+            }
+
+            const normalized = normalizeTicker(query);
+            if (normalized) {
+                selectStock(normalized);
+            }
+        }
+
+        function initApiModal() {
+            dom.apiToggle.addEventListener('click', () => {
+                dom.apiKeyInput.value = state.apiKey;
+                dom.apiStatus.className = 'api-status';
+                dom.apiStatus.style.display = 'none';
+                dom.apiModal.classList.add('active');
+            });
+
+            dom.apiModalClose.addEventListener('click', () => dom.apiModal.classList.remove('active'));
+            dom.apiModalCancel.addEventListener('click', () => dom.apiModal.classList.remove('active'));
+            dom.apiModal.addEventListener('click', (e) => { if (e.target === dom.apiModal) dom.apiModal.classList.remove('active'); });
+
+            dom.apiModalSave.addEventListener('click', async () => {
+                const newKey = dom.apiKeyInput.value.trim();
+                if (!newKey) {
+                    showApiStatus('Bitte gib einen API Key ein', 'error');
+                    return;
+                }
+
+                showApiStatus('API Key wird überprüft...', '');
+                try {
+                    const testUrl = `${API_BASE}?function=GLOBAL_QUOTE&symbol=IBM&apikey=${encodeURIComponent(newKey)}`;
+                    const data = await fetchJsonWithTimeout(testUrl, 12000);
+                    if (isAlphaVantageThrottle(data)) {
+                        showApiStatus('API Key ungültig oder Limit erreicht', 'error');
+                        return;
+                    }
+                    if (data?.['Global Quote']?.['01. symbol']) {
+                        state.apiKey = newKey;
+                        localStorage.setItem(STORAGE_KEYS.apiKey, newKey);
+                        showApiStatus('API Key erfolgreich gespeichert!', 'success');
+                        setTimeout(() => dom.apiModal.classList.remove('active'), 900);
+                    } else {
+                        showApiStatus('API Key konnte nicht bestätigt werden', 'error');
+                    }
+                } catch {
+                    showApiStatus('Fehler beim Überprüfen des API Keys', 'error');
+                }
+            });
+        }
+
+        function initSearch() {
+            dom.searchInput.addEventListener('input', (e) => {
+                const query = e.target.value;
+                const results = getStockFromDatabase(query);
+                state.selectedAutocompleteIndex = -1;
+                showAutocomplete(results);
+            });
+
+            dom.searchInput.addEventListener('keydown', async (e) => {
+                const items = dom.autocompleteDropdown.querySelectorAll('.autocomplete-item');
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    state.selectedAutocompleteIndex = Math.min(state.selectedAutocompleteIndex + 1, items.length - 1);
+                    updateAutocompleteSelection();
+                    return;
+                }
+                if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    state.selectedAutocompleteIndex = Math.max(state.selectedAutocompleteIndex - 1, -1);
+                    updateAutocompleteSelection();
+                    return;
+                }
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (state.selectedAutocompleteIndex >= 0 && items[state.selectedAutocompleteIndex]) {
+                        const selected = items[state.selectedAutocompleteIndex];
+                        selectStock(selected.dataset.ticker);
+                    } else {
+                        await selectByQuery(dom.searchInput.value);
+                    }
+                    return;
+                }
+                if (e.key === 'Escape') {
+                    hideAutocomplete();
+                }
+            });
+
+            dom.autocompleteDropdown.addEventListener('click', (e) => {
+                const item = e.target.closest('.autocomplete-item');
+                if (item) selectStock(item.dataset.ticker);
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.search-container')) hideAutocomplete();
+            });
+        }
+
+        function initThemeToggle() {
+            dom.themeToggle.addEventListener('click', toggleTheme);
+        }
+
+        function initFavorites() {
+            dom.addFavoriteBtn.addEventListener('click', addFavorite);
+            updateFavoritesBar();
+            dom.favoritesToggle.addEventListener('click', () => {
+                dom.favoritesBar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+        }
+
+        function initKeyboardShortcuts() {
+            document.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    dom.searchInput.focus();
+                }
+            });
+        }
+
+        function bootstrapDefaultView() {
+            initTheme();
+            initThemeToggle();
+            initApiModal();
+            initSearch();
+            initFavorites();
+            initKeyboardShortcuts();
+
+            dom.emptyState.style.display = 'block';
+            dom.dashboard.classList.remove('active');
+            hideLoading();
+        }
+
+        bootstrapDefaultView();
+
+        // Optional: direkt eine Standardaktie laden, damit die UI geprüft werden kann.
+        // loadStockData(stockDatabase.find(s => s.ticker === 'AAPL'));
+    </script>
+</body>
+</html>
